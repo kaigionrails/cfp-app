@@ -44,10 +44,11 @@
             .proposal-meta-item.text-start
               .info-item-heading Format
               #{proposal.session_format_name}
-          .col-sm-6
-            .proposal-meta-item.text-start
-              .info-item-heading Track
-              #{proposal.track_name}
+          - if tracks_enabled?
+            .col-sm-6
+              .proposal-meta-item.text-start
+                .info-item-heading Track
+                #{proposal.track_name}
 
 .row
   .col-md-8
@@ -110,6 +111,6 @@
         .widget-content
           = render partial: 'proposals/comments',
             locals: { proposal: proposal, comments: proposal.public_comments }
-      %p.help-block Have questions or feedback on your proposal? The comments allow you to converse with the review committee.
+      %p.help-block Have questions or feedback on your proposal? The comments allow you to #{'anonymously ' if event.blind_review?}converse with the review committee.
 
 = render partial: 'proposals/speaker_invitations/new_dialog', locals: { event: event, proposal: proposal }

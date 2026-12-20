@@ -1,6 +1,22 @@
 # This file is copied to spec/ when you run 'rails generate rspec:install'
 require 'spec_helper'
 ENV['RAILS_ENV'] ||= 'test'
+
+# COVERAGE=1 bin/rspec writes an HTML report to coverage/index.html.
+# Coverage must start before the application is loaded.
+if ENV['COVERAGE']
+  require 'simplecov'
+  SimpleCov.start 'rails' do
+    enable_coverage :branch
+    command_name "rspec website #{ENV['ENABLE_WEBSITE'] == '1' ? 'on' : 'off'}"
+    add_filter %r{/spec/}
+    add_group 'Decorators', 'app/decorators'
+    add_group 'Policies', 'app/policies'
+    add_group 'Serializers', 'app/serializers'
+    add_group 'Website engine', 'engines/cfp_website'
+  end
+end
+
 require_relative '../config/environment'
 # Prevent database truncation if the environment is production
 abort("The Rails environment is running in production mode!") if Rails.env.production?
@@ -26,7 +42,7 @@ require 'selenium/webdriver'
 # directory. Alternatively, in the individual `*_spec.rb` files, manually
 # require only the support files necessary.
 #
-Rails.root.glob('spec/support/**/*.rb').sort_by(&:to_s).each { |f| require f }
+Rails.root.glob('{spec,engines/*/spec}/support/**/*.rb').sort_by(&:to_s).each { |f| require f }
 
 # Ensures that the test database schema matches the current schema file.
 # If there are pending migrations it will invoke `db:test:prepare` to
@@ -98,13 +114,15 @@ RSpec.configure do |config|
     driven_by :rack_test
   end
 
+  chrome_window_size = [1400, 1400]
+
   Capybara.register_driver :headless_chrome do |app|
     options = Selenium::WebDriver::Chrome::Options.new
     options.add_argument('--headless=new')
     options.add_argument('--disable-gpu')
     options.add_argument('--no-sandbox')
     options.add_argument('--disable-dev-shm-usage')
-    options.add_argument('--window-size=1400,1400')
+    options.add_argument("--window-size=#{chrome_window_size.join(',')}")
     Capybara::Selenium::Driver.new(app, browser: :chrome, options: options)
   end
 
@@ -113,14 +131,12 @@ RSpec.configure do |config|
   end
 
   config.after type: :system, js: true do
-    # Force a fresh browser session for each test to prevent state bleeding
-    Capybara.send(:session_pool).delete_if do |k, session|
-      next false unless k.include?('headless_chrome')
-
-      # Quit the browser before dropping the session, otherwise Chrome processes leak until the suite exits
-      session.quit
-      true
-    end
+    # One headless Chrome serves every JS example: launching a fresh one each time
+    # used to cost about a second per example. Capybara's own session reset clears
+    # cookies and web storage, but not the browser-level state below.
+    browser = page.driver.browser
+    browser.execute_cdp('Emulation.setEmulatedMedia', features: [{name: 'prefers-color-scheme', value: ''}])
+    browser.manage.window.resize_to(*chrome_window_size)
   end
 
   Capybara.disable_animation = true

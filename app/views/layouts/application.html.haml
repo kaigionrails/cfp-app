@@ -8,11 +8,22 @@
     %link{rel: "icon", type: "image/png", sizes: "192x192", href: "/icon.png"}
     %link{rel: "shortcut icon", href: "/favicon.ico"}
     %link{rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png"}
+    -# Apply the stored theme before the stylesheet loads so there is no flash of the wrong scheme.
+    -# Mirrors theme_controller.js; idempotent, so re-running it is harmless.
+    :javascript
+      (function () {
+        var pref = 'auto';
+        try { pref = localStorage.getItem('theme') || 'auto' } catch (e) {}
+        if (pref !== 'light' && pref !== 'dark') pref = 'auto';
+        var dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.bsTheme = dark ? 'dark' : 'light';
+      })();
 
     = stylesheet_link_tag 'application', media: 'all'
     = stylesheet_link_tag "//fonts.googleapis.com/css?family=Open+Sans:400italic,600italic,400,600"
 
     = javascript_include_tag 'application', 'data-turbo-track': 'reload', type: 'module'
+    = render_extensions(:head)
 
     = csrf_meta_tags
 

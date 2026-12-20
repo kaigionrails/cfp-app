@@ -4,6 +4,8 @@ source 'https://rubygems.org'
 
 ruby file: '.ruby-version'
 
+require_relative 'config/website_flag'
+
 gem 'puma'
 gem 'rails', '~> 8.1.4'
 gem 'turbo-rails'
@@ -34,17 +36,21 @@ gem 'stateful_enum'
 
 gem 'actionview-encoded_mail_to'
 gem 'active_model_serializers', '~> 0.10.16'
-gem 'bootsnap', '~> 1.26', require: false
+gem 'bootsnap', '~> 1.27', require: false
+# The beta website feature. Its gems (aws-sdk-s3, fastly, image_processing) are
+# resolved into Gemfile.lock either way but only installed, and put on the load
+# path, when ENABLE_WEBSITE is set in the environment at `bundle install` and
+# boot time (see config/website_flag.rb and engines/cfp_website/README.md).
+install_if -> { CfpApp.website_enabled? } do
+  gem 'cfp_website', path: 'engines/cfp_website', require: false
+end
 gem 'chartkick'
 gem 'draper', '~> 4.0'
-gem 'fastly'
 gem 'groupdate'
-gem 'nokogiri'
 gem 'pundit'
 gem 'redcarpet', '~> 3.6'
 gem 'simple_form'
 gem 'rails-i18n', '~> 8.0'
-gem 'image_processing', '~> 2.2'
 
 gem 'diffy'
 gem 'paper_trail'
@@ -57,7 +63,6 @@ gem 'redis', '5.4.1'
 gem 'kamal', require: false
 
 group :production do
-  gem 'aws-sdk-s3'
   gem 'rack-timeout', '~> 0.7'
 end
 
@@ -72,6 +77,7 @@ group :test do
   gem 'capybara', '~> 3.37'
   gem 'matrix'
   gem 'selenium-webdriver'
+  gem 'simplecov', require: false
 end
 
 group :development, :test do

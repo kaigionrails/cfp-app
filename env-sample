@@ -12,3 +12,5 @@ APP_HOST=cfp.example.com
 ORIGIN_HOST=origin-cfp.example.com
 CLOUDFRONT_ORIGIN_SECRET=
 REDIS_URL=redis://localhost:6379/1
+# ENABLE_WEBSITE=1   # install (bundle install) and load the optional website engine (engines/cfp_website); 0/false/unset keep it off.
+                     # Bundler reads it from the shell environment, not from .env, so export it rather than setting it here.

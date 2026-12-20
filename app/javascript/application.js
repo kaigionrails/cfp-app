@@ -1,8 +1,8 @@
 // Entry point for the build script in your package.json
 
-import * as Popper from "@popperjs/core"
 import * as bootstrap from "bootstrap"
 import "chartkick/chart.js"
+import "./chart_theme"
 
 // Initialize Bootstrap components
 document.addEventListener('DOMContentLoaded', () => {
@@ -30,5 +30,7 @@ if ('scrollRestoration' in history) {
 
 // Custom Turbo Stream actions for DataTables
 import "./turbo_stream_actions"
+
+import "./double_submit_protection"
 
 import "./controllers"

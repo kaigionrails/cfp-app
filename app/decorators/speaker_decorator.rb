@@ -62,6 +62,6 @@ class SpeakerDecorator < Draper::Decorator
   end
 
   def bio
-    object.bio.present? ? object.bio : object.user.try(:bio)
+    object.bio.present? ? object.bio : object.user&.bio
   end
 end

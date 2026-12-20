@@ -11,6 +11,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        website: ['off', 'on']
+    name: test (website ${{ matrix.website }})
+    env:
+      # Read by the Gemfile too (install_if), so it must be set before
+      # setup-ruby runs `bundle install`, not only on the rspec step.
+      ENABLE_WEBSITE: ${{ matrix.website == 'on' && '1' || '0' }}
 
     services:
       postgres:
@@ -22,28 +31,42 @@ jobs:
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
-      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y curl libvips postgresql-client libpq-dev imagemagick
+      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y curl postgresql-client libpq-dev
+
+      # libvips backs the website engine's ActiveStorage variants (ruby-vips).
+      - run: sudo apt-get install --no-install-recommends -y libvips
+        if: matrix.website == 'on'
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
         with:
           bundler-cache: true
+          cache-version: website-${{ matrix.website }} # the two legs install different gem sets
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          node-version-file: .node-version
           cache: 'yarn'
 
       - name: Run tests
+        if: matrix.website == 'off'
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres@localhost:5432/cfp_app_test
         run: bundle e rails db:create db:schema:load assets:precompile spec
 
+      - name: Run tests with the website engine
+        if: matrix.website == 'on'
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: postgres://postgres@localhost:5432/cfp_app_test
+        run: bundle e rails db:create db:schema:load assets:precompile && bundle e rspec spec engines/cfp_website/spec
+
       - name: Keep screenshots from failed system tests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.website }}
           path: ${{ github.workspace }}/tmp/capybara
           if-no-files-found: ignore

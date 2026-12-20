@@ -12,8 +12,6 @@ class Event < ApplicationRecord
   has_many :session_formats, dependent: :destroy
   has_many :taggings, through: :proposals
   has_many :ratings, through: :proposals
-  has_many :sponsors
-  has_one :website
 
   has_many :public_session_formats, ->{ where(public: true) }, class_name: 'SessionFormat'
 
@@ -92,10 +90,6 @@ class Event < ApplicationRecord
 
   def fields
     self.proposals.column_names.join(', ')
-  end
-
-  def multiple_tracks?
-    tracks.any?
   end
 
   def multiple_public_session_formats?
@@ -178,11 +172,11 @@ class Event < ApplicationRecord
   end
 
   def cfp_opens
-    opens_at.try(:to_fs, :long_with_zone)
+    opens_at&.to_fs(:long_with_zone)
   end
 
   def cfp_closes
-    closes_at.try(:to_fs, :long_with_zone)
+    closes_at&.to_fs(:long_with_zone)
   end
 
   def conference_date(conference_day)
@@ -229,6 +223,7 @@ end
 #
 #  id                          :integer          not null, primary key
 #  archived                    :boolean          default(FALSE)
+#  blind_review                :boolean          default(FALSE), not null
 #  closes_at                   :datetime
 #  contact_email               :string
 #  created_at                  :datetime
@@ -242,6 +237,7 @@ end
 #  review_tags                 :text
 #  settings                    :text
 #  slug                        :string
+#  speaker_demographics        :boolean          default(FALSE), not null
 #  speaker_notification_emails :text
 #  start_date                  :datetime
 #  state                       :string           default("draft")

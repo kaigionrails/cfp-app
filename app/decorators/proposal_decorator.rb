@@ -38,11 +38,11 @@ class ProposalDecorator < Draper::Decorator
   end
 
   def session_format_name
-    object.session_format.try(:name)
+    object.session_format&.name
   end
 
   def track_name
-    object.track.try(:name) || Track::NO_TRACK
+    object.track&.name || Track::NO_TRACK
   end
 
   def no_track_name_for_speakers
@@ -50,7 +50,7 @@ class ProposalDecorator < Draper::Decorator
   end
 
   def track_name_for_speakers
-    object.track.try(:name) || no_track_name_for_speakers
+    object.track&.name || no_track_name_for_speakers
   end
 
   def review_tags_labels
@@ -77,6 +77,23 @@ class ProposalDecorator < Draper::Decorator
 
   def speaker_names
     object.speakers.map(&:name).join(', ')
+  end
+
+  def speaker_names_with_links
+    links = object.speakers.map {|speaker| h.link_to(speaker.name, h.event_staff_program_speaker_path(object.event, speaker)) }
+    h.safe_join(links, ', ')
+  end
+
+  # What a staff member reviewing the proposal sees as its speakers. Views listing many
+  # proposals of one event can check program team membership once and pass it in.
+  def reviewer_speaker_names(program_team: h.current_user.program_team_for_event?(object.event))
+    if object.event.blind_review?
+      'Blind'
+    elsif program_team
+      speaker_names_with_links
+    else
+      speaker_names
+    end
   end
 
   def speaker_emails
