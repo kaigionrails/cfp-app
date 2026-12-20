@@ -1,7 +1,6 @@
 require_relative "boot"
 
 require 'active_record/railtie'
-require 'active_storage/engine'
 require 'action_controller/railtie'
 require 'action_view/railtie'
 require 'action_mailer/railtie'
@@ -13,6 +12,7 @@ require 'rails/test_unit/railtie'
 
 require 'digest/sha1'
 require 'digest/md5'
+require_relative 'website_flag'
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -20,8 +20,24 @@ Bundler.require(*Rails.groups)
 
 module CfpApp
   class Application < Rails::Application
+    # The beta website feature lives in engines/cfp_website and is opt-in
+    # (ENABLE_WEBSITE, see config/website_flag.rb). It sits inside the class
+    # body so dotenv (before_configuration) has run, and before load_defaults
+    # so the defaults also cover the frameworks the engine loads (ActiveStorage).
+    begin
+      require 'cfp_website' if CfpApp.website_enabled?
+    rescue LoadError => e
+      raise unless e.path == 'cfp_website'
+      raise LoadError, 'ENABLE_WEBSITE is set but the website engine is not in the bundle. ' \
+                       'Bundler reads the flag from the environment, not from .env: ' \
+                       'export ENABLE_WEBSITE=1 and run `bundle install`.'
+    end
+
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+
+    # View hook registry: point name => partial paths (see ExtensionPointsHelper).
+    config.x.extension_points = Hash.new { |h, k| h[k] = [] }
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

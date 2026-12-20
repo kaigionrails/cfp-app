@@ -53,5 +53,8 @@
 
 /config/credentials/test.key
 
+# SimpleCov output
+/coverage
+
 # Ignore Heroku DB dump files.
 latest.dump*

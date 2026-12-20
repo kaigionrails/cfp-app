@@ -3,15 +3,15 @@ class Staff::TimeSlotDecorator < Draper::Decorator
   delegate_all
 
   def start_time
-    object.start_time.try(:to_fs, :time_p)
+    object.start_time&.to_fs(:time_p)
   end
 
   def end_time
-    object.end_time.try(:to_fs, :time_p)
+    object.end_time&.to_fs(:time_p)
   end
 
   def session_duration
-    "#{object.session_duration.try(:to_fs, :time)} minutes"
+    "#{object.session_duration.to_fs(:time)} minutes"
   end
 
   def time_slot_id
@@ -98,14 +98,6 @@ class Staff::TimeSlotDecorator < Draper::Decorator
 
   def room
     object.room_name
-  end
-
-  def sponsored?
-    object.sponsor.present?
-  end
-
-  def display_sponsor_star
-    h.content_tag(:i, '', class: 'bi bi-star-fill') if sponsored?
   end
 
   def preview_css

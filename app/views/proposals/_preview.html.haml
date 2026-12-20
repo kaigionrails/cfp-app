@@ -4,14 +4,15 @@
       .proposal-info-bar
         .proposal-meta.proposal-description
           .proposal-meta-item
-            %strong #{ 'Speaker'.pluralize(proposal.speakers.count) }:
-            %span #{proposal.speaker_names}
+            %strong #{ 'Speaker'.pluralize(proposal.speakers.size) }:
+            %span= proposal.reviewer_speaker_names
           .proposal-meta-item
             %strong Format:
             %span #{proposal.session_format_name}
-          .proposal-meta-item
-            %strong Track:
-            %span #{proposal.track_name}
+          - if tracks_enabled?
+            .proposal-meta-item
+              %strong Track:
+              %span #{proposal.track_name}
           -if proposal.tags.present?
             .proposal-meta-item
               %strong Tags:

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_11_191326) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_19_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -74,6 +74,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_11_191326) do
     t.string "state", default: "draft"
     t.datetime "updated_at", precision: nil
     t.string "url"
+    t.boolean "blind_review", default: false, null: false
+    t.boolean "speaker_demographics", default: false, null: false
     t.index ["slug"], name: "index_events_on_slug"
   end
 
@@ -189,7 +191,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_11_191326) do
     t.string "name"
     t.string "room_number"
     t.datetime "updated_at", precision: nil
-    t.index ["event_id"], name: "index_rooms_on_event_id"
+    t.index ["event_id", "grid_position"], name: "index_rooms_on_event_id_and_grid_position"
   end
 
   create_table "session_format_configs", force: :cascade do |t|

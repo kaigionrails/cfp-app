@@ -45,6 +45,31 @@ feature "Event Dashboard", type: :system do
       expect(current_path).to eq(info_event_staff_path(organizer_teammate.event))
     end
 
+    it "can turn blind review off" do
+      organizer_teammate.event.update!(blind_review: true)
+      visit edit_event_staff_path(organizer_teammate.event)
+      uncheck "Blind review"
+      click_button "Save"
+      expect(page).to have_text("Blind review: No")
+      expect(organizer_teammate.event.reload.blind_review?).to be(false)
+    end
+
+    it "can turn speaker demographics off" do
+      organizer_teammate.event.update!(speaker_demographics: true)
+      visit edit_event_staff_path(organizer_teammate.event)
+      uncheck "Speaker demographics"
+      click_button "Save"
+      expect(page).to have_text("Speaker demographics: No")
+      expect(organizer_teammate.event.reload.speaker_demographics?).to be(false)
+    end
+
+    it "is told why an open event could not be saved" do
+      organizer_teammate.event.update_columns(state: 'open', guidelines: nil)
+      visit edit_event_staff_path(organizer_teammate.event)
+      click_button "Save"
+      expect(page).to have_text("Event must have guidelines")
+    end
+
     it "can change event status if checklist complete" do
       event = organizer_teammate.event
       visit info_event_staff_path(event)

@@ -40,10 +40,6 @@ span[title="required"] {
   font-weight: bold;
 }
 
-.cancel-form {
-  margin-right: .5em;
-}
-
 /* Use a legend as the heading for major sections in a form. */
 /* Can also use the .fieldset-legend class to form heading styles */
 /* e.g., the show page for proposal */
@@ -58,10 +54,6 @@ span[title="required"] {
   border: 0;
   border-bottom: 1px solid var(--legend-border-color);
   padding-top: 20px;
-}
-
-.cfp-date-input {
-  width: 50%;
 }
 
 input.boolean {
@@ -93,4 +85,29 @@ input[type="checkbox"].boolean {
 
 .form-group span.radio {
   margin-right: 1rem;
+}
+
+/* tom-select's bootstrap5 skin keeps some hard-coded light colours; follow the theme */
+[data-bs-theme="dark"] {
+  .ts-control,
+  .ts-wrapper.form-control,
+  .ts-wrapper.form-select,
+  .ts-dropdown,
+  .ts-dropdown .option,
+  .ts-dropdown .create {
+    background-color: var(--surface-bg-raised);
+    color: var(--text-color);
+    border-color: var(--border-color);
+  }
+
+  .ts-dropdown .active,
+  .ts-dropdown .option:hover {
+    background-color: var(--surface-bg-alt);
+    color: var(--text-color);
+  }
+
+  .ts-control > .item {
+    background-color: var(--surface-bg-alt);
+    color: var(--text-color);
+  }
 }

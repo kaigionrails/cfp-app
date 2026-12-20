@@ -13,10 +13,10 @@ class ApplicationController < ActionController::Base
   protect_from_forgery with: :exception
 
   helper_method :current_event
-  helper_method :current_website
   helper_method :program_mode?
   helper_method :schedule_mode?
   helper_method :program_tracks
+  helper_method :tracks_enabled?
   helper_method :current_user
 
   before_action :set_paper_trail_whodunnit
@@ -71,35 +71,10 @@ class ApplicationController < ActionController::Base
     start_new_session_for(user)
   end
 
-  def current_website
-    @current_website ||= begin
-      if current_event
-        current_event.website
-      elsif params[:slug]
-        Website.joins(:event).find_by(events: { slug: params[:slug] })
-      else
-        older_domain_website || latest_domain_website
-      end
-    end&.decorate
-  end
-
-  def older_domain_website
-    @older_domain_website ||=
-      domain_websites.find_by(events: { slug: params[:domain_page_or_slug] })
-  end
-
-  def latest_domain_website
-    @latest_domain_website ||= domain_websites.first
-  end
-
-  def domain_websites
-    Website.domain_match(request.domain).joins(:event).order(created_at: :desc)
-  end
-
   def set_current_event(event_or_event_id)
     event_or_event_id = Event.find_by(id: event_or_event_id) unless Event === event_or_event_id
-    @current_event = event_or_event_id.try(:decorate)
-    session[:current_event_id] = @current_event.try(:id)
+    @current_event = event_or_event_id&.decorate
+    session[:current_event_id] = @current_event&.id
     @current_event
   end
 
@@ -134,10 +109,6 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def require_website
-    redirect_to not_found_path and return unless current_website
-  end
-
   def require_proposal
     @proposal = @event.proposals.find_by!(uuid: params[:proposal_uuid] || params[:uuid])
   end
@@ -151,7 +122,7 @@ class ApplicationController < ActionController::Base
         :name, :contact_email, :slug, :url, :valid_proposal_tags,
         :valid_review_tags, :custom_fields_string, :state, :guidelines,
         :closes_at, :speaker_notification_emails, :accept, :reject,
-        :waitlist, :opens_at, :start_date, :end_date)
+        :waitlist, :opens_at, :start_date, :end_date, :blind_review, :speaker_demographics)
   end
 
   def render_json(object, options={})
@@ -178,10 +149,6 @@ class ApplicationController < ActionController::Base
     @display_schedule_subnav = true
   end
 
-  def enable_website_subnav
-    @display_website_subnav = true
-  end
-
   def program_mode?
     @display_program_subnav || @display_selection_subnav
   end
@@ -194,21 +161,10 @@ class ApplicationController < ActionController::Base
     @program_tracks ||= current_event && current_event.tracks.any? ? current_event.tracks : []
   end
 
-  def set_cache_headers
-    return unless Rails.configuration.action_controller.perform_caching
+  # Track UI is shown only when the current event has registered at least one track
+  def tracks_enabled?
+    return @tracks_enabled if defined?(@tracks_enabled)
 
-    server_cache_age =
-      current_website.caching_off? ? 0 : ENV.fetch('CACHE_CONTROL_S_MAXAGE', 1.week)
-
-    expires_in(
-      ENV.fetch('CACHE_CONTROL_MAX_AGE', 0).to_i,
-      public: !current_website.caching_off?,
-      's-maxage': server_cache_age.to_i
-    )
-    response.headers['Surrogate-Key'] = current_website.event.slug if FastlyService.service
-    fresh_when(
-      current_website,
-      last_modified: current_website.purged_at || current_website.updated_at
-    ) unless current_website.caching_off?
+    @tracks_enabled = current_event.present? && current_event.tracks.any?
   end
 end

@@ -38,7 +38,7 @@ feature "Organizers can manage speakers for Program Sessions", type: :system do
     it "Only sees speakers of program sessions" do
       expect(page).to have_content(speaker_3.name)
       expect(page).to have_content(speaker_3.email)
-      # check for program session title linking to ?program session show page?
+      expect(page).to have_link(program_session_1.title, href: event_staff_program_session_path(event, program_session_1))
 
       expect(page).to have_content(speaker_4.name)
       expect(page).to have_content(speaker_4.email)
@@ -51,6 +51,23 @@ feature "Organizers can manage speakers for Program Sessions", type: :system do
 
       expect(page).to_not have_content(speaker_2.name)
       expect(page).to_not have_content(speaker_2.email)
+    end
+
+    it "Sees a speaker's demographic answers when the event asks for them" do
+      event.update!(speaker_demographics: true)
+      speaker_3.update!(pronouns: 'they/them/theirs', age_range: '25-34 years old')
+      visit event_staff_program_speaker_path(event, speaker_3)
+      expect(page).to have_text('Pronouns')
+      expect(page).to have_text('they/them/theirs')
+      expect(page).to have_text('25-34 years old')
+    end
+
+    it "Sees no demographic section when the event does not ask for them" do
+      speaker_3.update!(pronouns: 'they/them/theirs')
+      visit event_staff_program_speaker_path(event, speaker_3)
+      expect(page).not_to have_text('Pronouns')
+      expect(page).not_to have_text('they/them/theirs')
+      expect(page).not_to have_text('Ethnicity')
     end
 
     it "Can edit a program sessions speaker" do
@@ -106,8 +123,9 @@ feature "Organizers can manage speakers for Program Sessions", type: :system do
       expect(page).to have_content "There was a problem updating this speaker."
     end
 
-    it "Can't update a speaker to have no email" do
-      pending "Currently you *can* update a speaker associated with a user to have no email - investigating"
+    # A speaker's own name and email are overrides: when either is blank, the
+    # speaker falls back to the account it belongs to.
+    it "Falls back to the user's email when the speaker's email is cleared" do
       row = find("tr#speaker-#{speaker_3.id}")
       within row do
         click_on "Edit"
@@ -117,11 +135,11 @@ feature "Organizers can manage speakers for Program Sessions", type: :system do
       fill_in "speaker[speaker_email]", with: ""
       click_on "Save"
 
-      expect(page).to have_content "There was a problem updating this speaker."
+      expect(page).to have_content "Penny was successfully updated"
+      within("tr#speaker-#{speaker_3.id}") { expect(page).to have_content speaker_user_3.email }
     end
 
-    it "Can't update a speaker to have no name" do
-      pending "Currently you *can* update a speaker associated with a user to have no name - investigating"
+    it "Falls back to the user's name when the speaker's name is cleared" do
       row = find("tr#speaker-#{speaker_3.id}")
       within row do
         click_on "Edit"
@@ -131,7 +149,8 @@ feature "Organizers can manage speakers for Program Sessions", type: :system do
       fill_in "speaker[speaker_email]", with: "goodemail@example.com"
       click_on "Save"
 
-      expect(page).to have_content "There was a problem updating this speaker."
+      expect(page).to have_content "#{speaker_user_3.name} was successfully updated"
+      within("tr#speaker-#{speaker_3.id}") { expect(page).to have_content "goodemail@example.com" }
     end
   end
 end

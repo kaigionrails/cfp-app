@@ -14,9 +14,10 @@ body {
 }
 
 .page-header {
+  display: flow-root; /* contain floated .btn-nav buttons so they stay above the border */
   padding-bottom: 9px;
   margin: 40px 0 20px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--hr-color);
 
   &.page-header-slim {
     margin-top: 20px;
@@ -31,10 +32,6 @@ body {
     display: inline-block;
     margin-bottom: var(--padding-base-vertical);
     vertical-align: middle;
-  }
-
-  .meta-text {
-    margin-bottom: var(--padding-base-vertical);
   }
 }
 
@@ -56,10 +53,6 @@ body {
 /* Flexbox module */
 .flex-container {
   display: flex;
-}
-
-.flex-column  {
-  flex-direction: column
 }
 
 .flex-wrap {
